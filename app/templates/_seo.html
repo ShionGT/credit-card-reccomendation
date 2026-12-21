@@ -1,0 +1,24 @@
+{# SEO head partial: canonical + OG + optional JSON-LD.
+   Expects: seo_title, seo_description, seo_path, seo_type, [seo_updated], [seo_jsonld] #}
+    <link rel="canonical" href="{{ site_url }}{{ seo_path }}">
+    <meta property="og:title" content="{{ seo_title }}">
+    <meta property="og:description" content="{{ seo_description }}">
+    <meta property="og:type" content="{{ seo_type or 'website' }}">
+    <meta property="og:url" content="{{ site_url }}{{ seo_path }}">
+    <meta property="og:site_name" content="{{ site_name }}">
+    <meta property="og:image" content="{{ site_url }}/static/images/card-icon.png">
+    <meta property="og:locale" content="ja_JP">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ seo_title }}">
+    <meta name="twitter:description" content="{{ seo_description }}">
+{% if seo_updated %}
+    <meta property="article:modified_time" content="{{ seo_updated }}">
+{% endif %}
+{% if adsense_enabled %}
+    <meta name="google-adsense-account" content="{{ adsense_client_id }}">
+{% endif %}
+{% if seo_jsonld %}
+{% for item in seo_jsonld %}
+    <script type="application/ld+json">{{ item | tojson }}</script>
+{% endfor %}
+{% endif %}

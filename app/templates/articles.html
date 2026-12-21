@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>クレジットカードの知識・比較記事一覧｜{{ site_name }}</title>
+    <meta name="description" content="クレジットカードの選び方、還元率、スマホ決済、年会費、リボ払いの注意点など、カード選びに役立つ比較記事の一覧です。">
+
+    {% set seo_title = "クレジットカードの知識・比較記事一覧｜" ~ site_name %}
+    {% set seo_description = "クレジットカードの選び方、還元率、スマホ決済、年会費、リボ払いの注意点など、カード選びに役立つ比較記事の一覧です。" %}
+    {% set seo_path = "/articles" %}
+    {% set seo_type = "website" %}
+    {% set seo_jsonld = [
+        {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "name": "クレジットカードの知識・比較記事一覧",
+            "url": site_url ~ "/articles",
+            "itemListElement": articles | map(attribute='slug') | list
+        },
+        {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "ホーム", "item": site_url ~ "/"},
+                {"@type": "ListItem", "position": 2, "name": "記事一覧", "item": site_url ~ "/articles"}
+            ]
+        }
+    ] %}
+    {% include "_seo.html" with context %}
+
+    {% if adsense_enabled %}
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ adsense_client_id }}"
+            crossorigin="anonymous"></script>
+    {% endif %}
+
+    <link rel="icon" type="image/png" href="/static/images/favicon.png">
+    <link rel="apple-touch-icon" href="/static/images/apple-touch-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <header class="site-header">
+        <div class="header-inner">
+            <div class="logo"><a href="/"><div class="card-flip-nav"><div class="card-flip"><div class="card-flip-front"><img src="/static/images/card-icon.png" alt="CARD RECOMMEND"></div><div class="card-flip-back">RANK</div></div></div>CARD RECOMMEND</a></div>
+            <nav class="main-nav">
+                <a href="/">ホーム</a>
+                <a href="/cards">カード一覧</a>
+                <a href="/articles">記事</a>
+                <a href="/about">について</a>
+                <a href="/privacy">プライバシー</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="breadcrumb">
+        <div class="breadcrumb-inner">
+            <a href="/">ホーム</a> / <span>記事一覧</span>
+        </div>
+    </div>
+
+    <section class="about-section">
+        <div class="about-inner">
+            <h1 class="article-h1">比較記事一覧</h1>
+            <p class="article-lead">クレジットカードの選び方を、還元率・年会費・保険・支払い方法の観点から解説します。各記事は実際のカードデータに基づいており、情報は公開日時点のものです。</p>
+            <div class="article-index">
+                {% for article in articles %}
+                <a class="article-card" href="/articles/{{ article.slug }}">
+                    <div class="article-card-date">更新日：{{ article.updated }}</div>
+                    <h2>{{ article.title }}</h2>
+                    <p>{{ article.description }}</p>
+                    <span class="article-readmore">記事を読む →</span>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <div class="footer-bottom">
+                <p>&copy; 2026 CARD RECOMMEND. ALL RIGHTS RESERVED.</p>
+            </div>
+        </div>
+    </footer>
+    {% include "_consent.html" %}
+</body>
+</html>

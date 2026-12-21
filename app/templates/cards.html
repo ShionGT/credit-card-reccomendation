@@ -6,6 +6,29 @@
     <title>カード一覧｜CARD RECOMMEND</title>
     <meta name="description" content="すべてのクレジットカードを比較。年会費、還元率、特徴で選べます。">
 
+    {% set seo_title = "クレジットカード一覧・比較｜" ~ site_name %}
+    {% set seo_description = "すべてのクレジットカードを比較。年会費、還元率、特徴で選べます。" %}
+    {% set seo_path = "/cards" %}
+    {% set seo_type = "website" %}
+    {% set seo_jsonld = [
+        {
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            "name": "クレジットカード一覧",
+            "numberOfItems": cards | length,
+            "itemListElement": itemlist_jsonld["itemListElement"]
+        },
+        {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "ホーム", "item": site_url ~ "/"},
+                {"@type": "ListItem", "position": 2, "name": "カード一覧", "item": site_url ~ "/cards"}
+            ]
+        }
+    ] %}
+    {% include "_seo.html" with context %}
+
     {% if adsense_enabled %}
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ adsense_client_id }}"
             crossorigin="anonymous"></script>
@@ -21,10 +44,11 @@
 <body>
     <header class="site-header">
         <div class="header-inner">
-            <h1 class="logo"><a href="/"><div class="card-flip-nav"><div class="card-flip"><div class="card-flip-front"><img src="/static/images/card-icon.png" alt="CARD RECOMMEND"></div><div class="card-flip-back">RANK</div></div></div>CARD RECOMMEND</a></h1>
+            <div class="logo"><a href="/"><div class="card-flip-nav"><div class="card-flip"><div class="card-flip-front"><img src="/static/images/card-icon.png" alt="CARD RECOMMEND"></div><div class="card-flip-back">RANK</div></div></div>CARD RECOMMEND</a></div>
             <nav class="main-nav">
                 <a href="/">ホーム</a>
                 <a href="/cards">カード一覧</a>
+                <a href="/articles">記事</a>
                 <a href="/about">について</a>
                 <a href="/privacy">プライバシー</a>
             </nav>
@@ -44,7 +68,7 @@
     <section class="page-title">
         <div class="page-title-inner">
             <div class="section-label">ALL CARDS</div>
-            <h2>クレジットカード一覧</h2>
+            <h1>クレジットカード一覧</h1>
             <p>全{{ cards|length }}枚のカードを比較できます</p>
         </div>
     </section>

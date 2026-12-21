@@ -3,8 +3,37 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ card.name }}｜CARD RECOMMEND</title>
-    <meta name="description" content="{{ card.name }}の詳細情報。年会費、還元率、特徴、キャンペーン情報。">
+    <title>{{ card.name }}の年会費・還元率｜CARD RECOMMEND</title>
+    <meta name="description" content="{{ card.name }}（{{ card.issuer }}）の詳細。年会費{{ card.annual_fee_text }}、ポイント還元率{{ card.point_rate }}{% if card.features and card.features[0] %}、{{ card.features[0] }}{% endif %}などの特徴を解説し、公式サイトの申込ページをご案内します。">
+
+    {% set seo_title = card.name ~ "の年会費・還元率｜" ~ site_name %}
+    {% set seo_description = card.name ~ "（" ~ card.issuer ~ "）の詳細。年会費" ~ card.annual_fee_text ~ "、ポイント還元率" ~ card.point_rate ~ "。特徴・メリットを解説し、公式サイトの申込ページをご案内します。" %}
+    {% set seo_path = "/card/" ~ card.id %}
+    {% set seo_type = "website" %}
+    {% set card_jsonld = [
+        {
+            "@context": "https://schema.org",
+            "@type": "Product",
+            "name": card.name,
+            "description": card.name ~ "は" ~ card.issuer ~ "が発行するクレジットカード。年会費" ~ card.annual_fee_text ~ "、ポイント還元率" ~ card.point_rate ~ "。",
+            "brand": {"@type": "Brand", "name": card.issuer},
+            "category": "クレジットカード"
+        },
+        {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "ホーム", "item": site_url ~ "/"},
+                {"@type": "ListItem", "position": 2, "name": "カード一覧", "item": site_url ~ "/cards"},
+                {"@type": "ListItem", "position": 3, "name": card.name, "item": site_url ~ "/card/" ~ card.id}
+            ]
+        }
+    ] %}
+    {% if card.rating %}
+    {% set _ = card_jsonld[0].__setitem__("aggregateRating", {"@type": "AggregateRating", "ratingValue": card.rating, "bestRating": 5, "worstRating": 1, "ratingCount": 1}) %}
+    {% endif %}
+    {% set seo_jsonld = card_jsonld %}
+    {% include "_seo.html" with context %}
 
     {% if adsense_enabled %}
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ adsense_client_id }}"
@@ -21,10 +50,11 @@
 <body>
     <header class="site-header">
         <div class="header-inner">
-            <h1 class="logo"><a href="/"><div class="card-flip-nav"><div class="card-flip"><div class="card-flip-front"><img src="/static/images/card-icon.png" alt="CARD RECOMMEND"></div><div class="card-flip-back">RANK</div></div></div>CARD RECOMMEND</a></h1>
+            <div class="logo"><a href="/"><div class="card-flip-nav"><div class="card-flip"><div class="card-flip-front"><img src="/static/images/card-icon.png" alt="CARD RECOMMEND"></div><div class="card-flip-back">RANK</div></div></div>CARD RECOMMEND</a></div>
             <nav class="main-nav">
                 <a href="/">ホーム</a>
                 <a href="/cards">カード一覧</a>
+                <a href="/articles">記事</a>
                 <a href="/about">について</a>
                 <a href="/privacy">プライバシー</a>
             </nav>
@@ -63,7 +93,7 @@
                 </div>
 
                 <div class="card-detail-info">
-                    <h2>{{ card.name }}</h2>
+                    <h1>{{ card.name }}</h1>
                     <p class="card-issuer">{{ card.issuer }}</p>
 
                     <div class="card-stats-grid">

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ article.title }}｜{{ site_name }}</title>
+    <meta name="description" content="{{ article.description }}">
+
+    {% set seo_title = article.title ~ "｜" ~ site_name %}
+    {% set seo_description = article.description %}
+    {% set seo_path = "/articles/" ~ article.slug %}
+    {% set seo_type = "article" %}
+    {% set seo_updated = article.updated %}
+    {% set article_jsonld = [
+        {
+            "@context": "https://schema.org",
+            "@type": "Article",
+            "headline": article.title,
+            "description": article.description,
+            "datePublished": article.date,
+            "dateModified": article.updated,
+            "inLanguage": "ja-JP",
+            "mainEntityOfPage": site_url ~ "/articles/" ~ article.slug,
+            "author": {"@type": "Organization", "name": site_name, "url": site_url},
+            "publisher": {"@type": "Organization", "name": site_name, "url": site_url}
+        },
+        {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "ホーム", "item": site_url ~ "/"},
+                {"@type": "ListItem", "position": 2, "name": "記事一覧", "item": site_url ~ "/articles"},
+                {"@type": "ListItem", "position": 3, "name": article.title, "item": site_url ~ "/articles/" ~ article.slug}
+            ]
+        }
+    ] %}
+    {% if faq_jsonld %}
+    {% set _ = article_jsonld.append(faq_jsonld) %}
+    {% endif %}
+    {% set seo_jsonld = article_jsonld %}
+    {% include "_seo.html" with context %}
+
+    {% if adsense_enabled %}
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ adsense_client_id }}"
+            crossorigin="anonymous"></script>
+    {% endif %}
+
+    <link rel="icon" type="image/png" href="/static/images/favicon.png">
+    <link rel="apple-touch-icon" href="/static/images/apple-touch-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <header class="site-header">
+        <div class="header-inner">
+            <div class="logo"><a href="/"><div class="card-flip-nav"><div class="card-flip"><div class="card-flip-front"><img src="/static/images/card-icon.png" alt="CARD RECOMMEND"></div><div class="card-flip-back">RANK</div></div></div>CARD RECOMMEND</a></div>
+            <nav class="main-nav">
+                <a href="/">ホーム</a>
+                <a href="/cards">カード一覧</a>
+                <a href="/articles">記事</a>
+                <a href="/about">について</a>
+                <a href="/privacy">プライバシー</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="breadcrumb">
+        <div class="breadcrumb-inner">
+            <a href="/">ホーム</a> / <a href="/articles">記事一覧</a> / <span>{{ article.title }}</span>
+        </div>
+    </div>
+
+    <article class="about-section article-page">
+        <div class="about-inner">
+            <div class="article-meta">
+                <span class="article-meta-date">公開日：{{ article.date }}</span>
+                <span class="article-meta-date">更新日：{{ article.updated }}</span>
+            </div>
+
+            {# 唯一のH1 #}
+            <h1 class="article-h1">{{ article.title }}</h1>
+            <p class="article-lead">{{ article.description }}</p>
+
+            {% if toc %}
+            <div class="article-toc">
+                <div class="toc-label">目次 — CONTENTS</div>
+                <ol>
+                    {% for item in toc %}
+                    <li><a href="#{{ item.id }}">{{ item.text }}</a></li>
+                    {% endfor %}
+                    {% if article.faq %}
+                    <li><a href="#faq">よくある質問</a></li>
+                    {% endif %}
+                </ol>
+            </div>
+            {% endif %}
+
+            <div class="article-body">
+                {{ body | safe }}
+            </div>
+
+            {% if article.faq %}
+            <div class="article-faq" id="faq">
+                <h2 id="s-faq">よくある質問（FAQ）</h2>
+                {% for item in article.faq %}
+                <div class="faq-item">
+                    <h3 class="faq-q">Q. {{ item.q }}</h3>
+                    <p class="faq-a">A. {{ item.a }}</p>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if related_cards %}
+            <div class="article-related">
+                <h2>この記事で触れたカード</h2>
+                <div class="article-related-cards">
+                    {% for card in related_cards %}
+                    <a class="related-card-link" href="/card/{{ card.id }}">{{ card.name }}（{{ card.annual_fee_text }}）</a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if related_articles %}
+            <div class="article-related">
+                <h2>あわせて読みたい記事</h2>
+                <div class="article-related-cards">
+                    {% for rel in related_articles %}
+                    <a class="related-card-link" href="/articles/{{ rel.slug }}">{{ rel.title }}</a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </article>
+
+    {% if adsense_enabled %}
+    <div class="ad-container ad-inarticle">
+        <ins class="adsbygoogle" style="display:block; text-align:center;"
+             data-ad-layout="in-article" data-ad-format="fluid"
+             data-ad-client="{{ adsense_client_id }}"
+             data-ad-slot="{{ adsense_slots.in_article }}"></ins>
+        <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+    {% endif %}
+
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <div class="footer-bottom">
+                <p>&copy; 2026 CARD RECOMMEND. ALL RIGHTS RESERVED.</p>
+            </div>
+        </div>
+    </footer>
+    {% include "_consent.html" %}
+</body>
+</html>

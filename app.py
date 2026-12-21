@@ -2,18 +2,26 @@
 クレジットカードおすすめ比較 - Flask Application
 Japanese Credit Card Recommendation Website
 """
+import html
 import json
 import os
+import re
 import datetime
-from flask import Flask, render_template, jsonify, request, redirect, send_from_directory
+from flask import Flask, render_template, jsonify, request, redirect, send_from_directory, Response
 
 app = Flask(__name__)
+
+# Site config (override SITE_URL in production env if the domain changes)
+SITE_URL = os.environ.get("SITE_URL", "https://japanese-ccr.onrender.com").rstrip("/")
+SITE_NAME = "CARD RECOMMEND"
 
 # Paths
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
 CARDS_FILE = os.path.join(DATA_DIR, "cards.json")
 LOGS_FILE = os.path.join(DATA_DIR, "recommendation_logs.json")
+ARTICLES_FILE = os.path.join(DATA_DIR, "articles.json")
+ARTICLES_DIR = os.path.join(DATA_DIR, "articles")
 
 app = Flask(__name__, template_folder=os.path.join(BASE_DIR, "app", "templates"), static_folder=os.path.join(BASE_DIR, "app", "static"))
 import sys
@@ -35,6 +43,35 @@ def load_cards():
     """Load card data from JSON file."""
     with open(CARDS_FILE, "r", encoding="utf-8") as f:
         return json.load(f)
+
+
+def load_articles():
+    """Load article metadata from data/articles.json (list of dicts)."""
+    if os.path.exists(ARTICLES_FILE):
+        try:
+            with open(ARTICLES_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except (json.JSONDecodeError, OSError):
+            return []
+    return []
+
+
+def load_article_body(slug):
+    """Return the article body HTML fragment, or None if missing."""
+    path = os.path.join(ARTICLES_DIR, f"{slug}.html")
+    if not os.path.isfile(path):
+        return None
+    with open(path, "r", encoding="utf-8") as f:
+        return f.read()
+
+
+def build_toc(body_html):
+    """Extract h2 sections (with ids) into a table-of-contents list."""
+    toc = []
+    for m in re.finditer(r'<h2 id="([^"]+)">(.*?)</h2>', body_html, flags=re.S):
+        text = re.sub(r"<[^>]+>", "", m.group(2)).strip()
+        toc.append({"id": m.group(1), "text": text})
+    return toc
 
 
 def load_logs():
@@ -153,6 +190,33 @@ def score_card(card, answers):
     return round(score, 2)
 
 
+def cards_itemlist_jsonld(name):
+    """ItemList JSON-LD for all cards (built in Python: Jinja can't build dicts in
+    top-level comprehensions)."""
+    cards = load_cards()
+    return {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "name": name,
+        "numberOfItems": len(cards),
+        "itemListElement": [
+            {
+                "@type": "ListItem",
+                "position": i + 1,
+                "name": c["name"],
+                "url": f"{SITE_URL}/card/{c['id']}",
+            }
+            for i, c in enumerate(cards)
+        ],
+    }
+
+
+@app.context_processor
+def inject_site_config():
+    """Make SITE_URL / SITE_NAME available in every template (canonical, OG, JSON-LD)."""
+    return {"site_url": SITE_URL, "site_name": SITE_NAME}
+
+
 @app.route("/")
 def index():
     """Home page with recommendation quiz."""
@@ -160,6 +224,7 @@ def index():
     return render_template(
         "index.html",
         cards=cards,
+        itemlist_jsonld=cards_itemlist_jsonld("掲載中のクレジットカード一覧"),
         adsense_client_id=ADSENSE_CLIENT_ID,
         adsense_slots=ADSENSE_SLOTS,
         adsense_enabled=ADSENSE_ENABLED,
@@ -202,6 +267,7 @@ def cards_list():
     return render_template(
         "cards.html",
         cards=cards,
+        itemlist_jsonld=cards_itemlist_jsonld("クレジットカード一覧"),
         adsense_client_id=ADSENSE_CLIENT_ID,
         adsense_slots=ADSENSE_SLOTS,
         adsense_enabled=ADSENSE_ENABLED,
@@ -310,9 +376,137 @@ def privacy():
     )
 
 
+# --- Articles (SEO content layer) -------------------------------------------
+
+@app.route("/articles")
+def articles_list():
+    """Article index page."""
+    articles = load_articles()
+    return render_template(
+        "articles.html",
+        articles=articles,
+        adsense_client_id=ADSENSE_CLIENT_ID,
+        adsense_slots=ADSENSE_SLOTS,
+        adsense_enabled=ADSENSE_ENABLED,
+    )
+
+
+@app.route("/articles/<slug>")
+def article_detail(slug):
+    """Single article page: body from data/articles/<slug>.html, meta from articles.json."""
+    meta = next((a for a in load_articles() if a["slug"] == slug), None)
+    if not meta:
+        return render_template("404.html"), 404
+    body = load_article_body(slug)
+    if body is None:
+        return render_template("404.html"), 404
+
+    cards = load_cards()
+    card_by_id = {c["id"]: c for c in cards}
+    related_cards = [card_by_id[cid] for cid in meta.get("related_cards", []) if cid in card_by_id]
+    all_articles = load_articles()
+    related_articles = [a for a in all_articles if a["slug"] in meta.get("related_articles", [])]
+
+    faq_jsonld = None
+    if meta.get("faq"):
+        faq_jsonld = {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "mainEntity": [
+                {
+                    "@type": "Question",
+                    "name": item["q"],
+                    "acceptedAnswer": {"@type": "Answer", "text": item["a"]},
+                }
+                for item in meta["faq"]
+            ],
+        }
+
+    return render_template(
+        "article.html",
+        article=meta,
+        body=body,
+        toc=build_toc(body),
+        related_cards=related_cards,
+        related_articles=related_articles,
+        faq_jsonld=faq_jsonld,
+        adsense_client_id=ADSENSE_CLIENT_ID,
+        adsense_slots=ADSENSE_SLOTS,
+        adsense_enabled=ADSENSE_ENABLED,
+    )
+
+
+# --- SEO files ---------------------------------------------------------------
+
 @app.route("/robots.txt")
 def robots():
-    return "User-agent: *\nAllow: /\nDisallow: /go/\n", 200, {"Content-Type": "text/plain; charset=utf-8"}
+    """robots.txt: crawl everything except /go/, explicitly allow AdSense crawlers, point to sitemap."""
+    lines = [
+        "User-agent: *",
+        "Allow: /",
+        "Disallow: /go/",
+        "",
+        "User-agent: Mediapartners-Google",
+        "Allow: /",
+        "",
+        "User-agent: AdsBot-Google",
+        "Allow: /",
+        "",
+        "User-agent: AdsBot-Google-Mobile",
+        "Allow: /",
+        "",
+        f"Sitemap: {SITE_URL}/sitemap.xml",
+        "",
+    ]
+    return "\n".join(lines), 200, {"Content-Type": "text/plain; charset=utf-8"}
+
+
+def _w3c_date(date_str):
+    """Normalize a YYYY-MM-DD (or ISO) string to W3C date format for sitemap lastmod."""
+    try:
+        return datetime.date.fromisoformat(str(date_str)[:10]).isoformat()
+    except (ValueError, TypeError):
+        return datetime.date.today().isoformat()
+
+
+@app.route("/sitemap.xml")
+def sitemap():
+    """XML sitemap: static pages + all card pages + all article pages."""
+    today = datetime.date.today().isoformat()
+    entries = [
+        {"loc": f"{SITE_URL}/", "lastmod": today, "changefreq": "daily", "priority": "1.0"},
+        {"loc": f"{SITE_URL}/cards", "lastmod": today, "changefreq": "weekly", "priority": "0.9"},
+        {"loc": f"{SITE_URL}/articles", "lastmod": today, "changefreq": "weekly", "priority": "0.9"},
+        {"loc": f"{SITE_URL}/about", "lastmod": today, "changefreq": "monthly", "priority": "0.5"},
+        {"loc": f"{SITE_URL}/privacy", "lastmod": today, "changefreq": "monthly", "priority": "0.3"},
+    ]
+    for card in load_cards():
+        entries.append({
+            "loc": f"{SITE_URL}/card/{card['id']}",
+            "lastmod": _w3c_date(card.get("updated") or today),
+            "changefreq": "weekly",
+            "priority": "0.8",
+        })
+    for article in load_articles():
+        entries.append({
+            "loc": f"{SITE_URL}/articles/{article['slug']}",
+            "lastmod": _w3c_date(article.get("updated") or today),
+            "changefreq": "monthly",
+            "priority": "0.8",
+        })
+    parts = ['<?xml version="1.0" encoding="UTF-8"?>',
+             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for e in entries:
+        parts.append(
+            "  <url>\n"
+            f"    <loc>{html.escape(e['loc'])}</loc>\n"
+            f"    <lastmod>{e['lastmod']}</lastmod>\n"
+            f"    <changefreq>{e['changefreq']}</changefreq>\n"
+            f"    <priority>{e['priority']}</priority>\n"
+            "  </url>"
+        )
+    parts.append("</urlset>")
+    return Response("\n".join(parts) + "\n", mimetype="application/xml")
 
 
 if __name__ == "__main__":

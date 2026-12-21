@@ -6,6 +6,28 @@
     <title>クレジットカードおすすめ比較｜あなたにぴったりの一枚を</title>
     <meta name="description" content="ライフスタイルに合わせたクレジットカードを診断。簡単な質問に答えるだけで、最適なカードがわかります。">
 
+    {% set seo_title = "クレジットカードおすすめ比較｜あなたにぴったりの一枚を" %}
+    {% set seo_description = "ライフスタイルに合わせたクレジットカードを診断。簡単な質問に答えるだけで、最適なカードがわかります。" %}
+    {% set seo_path = "/" %}
+    {% set seo_type = "website" %}
+    {% set seo_jsonld = [
+        {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "name": site_name,
+            "url": site_url,
+            "description": "ライフスタイルに合わせたクレジットカードの診断・比較サイト"
+        },
+        {
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            "name": "掲載中のクレジットカード一覧",
+            "numberOfItems": cards | length,
+            "itemListElement": itemlist_jsonld["itemListElement"]
+        }
+    ] %}
+    {% include "_seo.html" with context %}
+
     {% if adsense_enabled %}
     <!-- Google AdSense -->
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ adsense_client_id }}"
@@ -24,10 +46,11 @@
     <!-- Header -->
     <header class="site-header">
         <div class="header-inner">
-            <h1 class="logo"><a href="/"><div class="card-flip-nav"><div class="card-flip"><div class="card-flip-front"><img src="/static/images/card-icon.png" alt="CARD RECOMMEND"></div><div class="card-flip-back">RANK</div></div></div>CARD RECOMMEND</a></h1>
+            <div class="logo"><a href="/"><div class="card-flip-nav"><div class="card-flip"><div class="card-flip-front"><img src="/static/images/card-icon.png" alt="CARD RECOMMEND"></div><div class="card-flip-back">RANK</div></div></div>CARD RECOMMEND</a></div>
             <nav class="main-nav">
                 <a href="/">ホーム</a>
                 <a href="/cards">カード一覧</a>
+                <a href="/articles">記事</a>
                 <a href="/about">について</a>
                 <a href="/privacy">プライバシー</a>
             </nav>
@@ -51,7 +74,7 @@
                 <img src="/static/images/card-icon.png" alt="Premium Gold Card">
             </div>
             <div class="hero-label">CREDIT CARD DIAGNOSTIC</div>
-            <h2>あなたにぴったりの<br>クレジットカードを</h2>
+            <h1>あなたにぴったりの<br>クレジットカードを</h1>
             <p>ライフスタイルに合わせた一枚を診断。<br>簡単な質問に答えるだけで、最適なカードをおすすめします。</p>
             <button class="btn-cta" onclick="startQuiz()">診断を始める</button>
         </div>
